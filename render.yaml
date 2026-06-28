@@ -1,0 +1,16 @@
+﻿services:
+  - type: web
+    name: adgen-studio
+    runtime: node
+    region: singapore
+    plan: free
+    buildCommand: npm ci && npx playwright install chromium --with-deps && npm run build
+    startCommand: npm run start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3000
+      - key: PLAYWRIGHT_BROWSERS_PATH
+        value: /opt/render/project/.playwright
