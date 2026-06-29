@@ -28,6 +28,26 @@ export async function GET(request) {
     // job creation and the first DB write. Return a graceful Queued status
     // so the frontend polling loop continues without throwing an error.
     if (error.message && error.message.toLowerCase().includes("not found")) {
+      // Check if the job is too old (e.g. server restarted or timed out)
+      const parts = id.split("_");
+      if (parts.length >= 2) {
+        const timestamp = parseInt(parts[1], 10);
+        if (!isNaN(timestamp)) {
+          const ageMs = Date.now() - timestamp;
+          // If it is older than 5 minutes (300,000ms), it means the server restarted or it timed out
+          if (ageMs > 300000) {
+            return NextResponse.json({
+              success: true,
+              jobId: id,
+              stage: "Completed",
+              status: "Failed",
+              progress: 100,
+              result: { error: "Ad generation timed out or the server restarted. Please try again." }
+            }, { status: 200 });
+          }
+        }
+      }
+
       return NextResponse.json({
         success: true,
         jobId: id,
