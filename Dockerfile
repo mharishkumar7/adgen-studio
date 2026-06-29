@@ -16,6 +16,7 @@ COPY . .
 RUN npm run build
 
 # Expose port (Render sets PORT env var automatically)
+ENV PORT=3000
 EXPOSE 3000
 
 # Start the app
