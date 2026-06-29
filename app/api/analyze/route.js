@@ -95,10 +95,12 @@ async function runPipelineInBackground(jobId, normalizedUrl, frameCount = 6) {
       progress: 80
     });
 
-    for (const scene of adScript.scenes) {
-      const voiceUrl = await generateVoice(scene.voice, jobId, scene.sceneNumber);
-      scene.voiceUrl = voiceUrl;
-    }
+    // Parallelize all voice synthesis calls for maximum speed
+    await Promise.all(
+      adScript.scenes.map(async (scene) => {
+        scene.voiceUrl = await generateVoice(scene.voice, jobId, scene.sceneNumber);
+      })
+    );
 
     const musicUrl = await getBackgroundMusic(adScript.scenes[0]?.music || "upbeat");
     brandJson.musicUrl = musicUrl;
@@ -122,11 +124,7 @@ async function runPipelineInBackground(jobId, normalizedUrl, frameCount = 6) {
       status: "Rendering Video",
       stage: "Video Rendering",
       progress: 90,
-      result: {
-        htmlLength: html.length,
-        cleanedHtmlLength: cleaned.length,
-        brandJson
-      }
+      result: { brandJson }
     });
 
     console.log(`Job ${jobId} brand data saved. Launching video recording...`);
@@ -144,11 +142,7 @@ async function runPipelineInBackground(jobId, normalizedUrl, frameCount = 6) {
       status: "Completed",
       stage: "Completed",
       progress: 100,
-      result: {
-        htmlLength: html.length,
-        cleanedHtmlLength: cleaned.length,
-        brandJson
-      }
+      result: { brandJson }
     });
 
     console.log(`Job ${jobId} successfully completed in background!`);

@@ -13,10 +13,12 @@ async function runReRenderInBackground(jobId, brandJson, parentResult) {
       progress: 50
     });
 
-    for (const scene of brandJson.adScript.scenes) {
-      const voiceUrl = await generateVoice(scene.voice, jobId, scene.sceneNumber);
-      scene.voiceUrl = voiceUrl;
-    }
+    // Parallelize all voice synthesis calls for maximum speed
+    await Promise.all(
+      brandJson.adScript.scenes.map(async (scene) => {
+        scene.voiceUrl = await generateVoice(scene.voice, jobId, scene.sceneNumber);
+      })
+    );
 
     // Map background music theme
     const musicUrl = await getBackgroundMusic(brandJson.adScript.scenes[0]?.music || "upbeat");

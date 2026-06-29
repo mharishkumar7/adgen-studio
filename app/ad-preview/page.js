@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, Suspense } from "react";
+import { useState, useEffect, useRef, Suspense, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 
 // ─── Cinematic Ad Player ────────────────────────────────────────────────────
@@ -611,9 +611,22 @@ function SceneSlide({ scene, brandJson, sceneIndex, totalScenes, animKey }) {
 function AdPreviewContent() {
   const searchParams = useSearchParams();
   const jobId = searchParams.get("id");
+  const encodedData = searchParams.get("d");
 
-  const [brandJson, setBrandJson] = useState(null);
-  const [scenes, setScenes] = useState([]);
+  // Decode compact brand data injected by the Playwright recorder.
+  // This eliminates the 10+ second API polling delay during video recording.
+  const inlineData = useMemo(() => {
+    if (!encodedData) return null;
+    try {
+      return JSON.parse(atob(encodedData));
+    } catch (e) {
+      console.warn("Failed to decode inline brand data, falling back to API polling.");
+      return null;
+    }
+  }, [encodedData]);
+
+  const [brandJson, setBrandJson] = useState(() => inlineData || null);
+  const [scenes, setScenes] = useState(() => inlineData?.adScript?.scenes || []);
   const [activeSceneIndex, setActiveSceneIndex] = useState(0);
   const [finished, setFinished] = useState(false);
   const [error, setError] = useState(null);
@@ -631,8 +644,10 @@ function AdPreviewContent() {
     console.log(`Measured page load delay: ${loadDelayRef.current}ms`);
   }
 
-  // Poll job API until status is Completed (or Failed)
+  // Poll job API until status is Completed (or Failed).
+  // Entirely skipped when inline brand data is provided via URL param (Playwright recording mode).
   useEffect(() => {
+    if (inlineData) return; // inline data already loaded — skip polling entirely
     if (!jobId) { setError("No job ID provided"); return; }
     let cancelled = false;
 
@@ -661,7 +676,7 @@ function AdPreviewContent() {
 
     poll();
     return () => { cancelled = true; };
-  }, [jobId]);
+  }, [jobId, inlineData]);
 
   // Scene timer: dynamic delay based on scene.duration, then mark finished
   useEffect(() => {

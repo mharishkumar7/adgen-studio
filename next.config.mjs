@@ -1,6 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  /* config options here */
+  // Enable gzip compression for API responses and static assets
+  compress: true,
+  // Remove the X-Powered-By: Next.js header (minor security improvement)
+  poweredByHeader: false,
 };
 
 export default nextConfig;
