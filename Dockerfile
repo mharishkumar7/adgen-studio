@@ -1,5 +1,5 @@
-﻿# Use official Playwright image - has Chromium + all system deps pre-installed
-FROM mcr.microsoft.com/playwright:v1.53.0-jammy
+# Use official Playwright image - has Chromium + all system deps pre-installed
+FROM mcr.microsoft.com/playwright:v1.61.1-jammy
 
 WORKDIR /app
 
