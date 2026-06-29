@@ -1,12 +1,12 @@
-﻿services:
+services:
   - type: web
     name: adgen-studio
     runtime: node
     region: singapore
     plan: free
     buildCommand: npm ci && npx playwright install chromium && npm run build
-    startCommand: npm run start
-    healthCheckPath: /
+    startCommand: npx next start
+    healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production

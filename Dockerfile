@@ -19,5 +19,5 @@ RUN npm run build
 ENV PORT=3000
 EXPOSE 3000
 
-# Start the app
-CMD ["sh", "-c", "npm run start"]
+# Start the app directly to speed up startup
+CMD ["npx", "next", "start"]
