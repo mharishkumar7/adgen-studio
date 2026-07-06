@@ -1,4 +1,4 @@
-﻿# AdGen Studio
+# AdGen Studio
 
 A full-stack web application that transforms any brand website URL into a polished 30-second video advertisement — automatically.
 
@@ -25,29 +25,30 @@ Paste a product or brand URL, and AdGen Studio will:
 
 ### 1. Install dependencies
 
-`ash
+```bash
 npm install
 npx playwright install chromium
-`
+```
 
 ### 2. Set up environment variables
 
-`ash
+```bash
 cp .env.example .env.local
 # Fill in optional API keys in .env.local
-`
+```
 
 ### 3. Run the development server
 
-`ash
+```bash
 npm run dev
-`
+```
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ## Deployment
 
-This project is configured for deployment on [Railway](https://railway.app). See ailway.json and 
+This project is configured for deployment on [Railway](https://railway.app). See 
+ailway.json and 
 ixpacks.toml for the build configuration.
 
 Required environment variables can be set in the Railway dashboard under **Project → Variables**.
