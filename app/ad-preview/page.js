@@ -632,23 +632,34 @@ function AdPreviewContent() {
   const [error, setError] = useState(null);
   const [animKey, setAnimKey] = useState(0);
 
-  const mountTimeRef = useRef(Date.now());
-  const loadDelayRef = useRef(0);
+  const mountTimeRef = useRef(null);
+  const [loadDelay, setLoadDelay] = useState(null);
 
-  if (brandJson && scenes.length > 0 && loadDelayRef.current === 0) {
-    if (typeof window !== "undefined" && window.performance && window.performance.timing) {
-      loadDelayRef.current = Date.now() - window.performance.timing.navigationStart;
-    } else {
-      loadDelayRef.current = Date.now() - mountTimeRef.current;
+  useEffect(() => {
+    mountTimeRef.current = Date.now();
+  }, []);
+
+  useEffect(() => {
+    if (brandJson && scenes.length > 0 && loadDelay === null) {
+      let delay = 0;
+      if (typeof window !== "undefined" && window.performance && window.performance.timing) {
+        delay = Date.now() - window.performance.timing.navigationStart;
+      } else {
+        delay = mountTimeRef.current ? (Date.now() - mountTimeRef.current) : 0;
+      }
+      setLoadDelay(delay);
+      console.log(`Measured page load delay: ${delay}ms`);
     }
-    console.log(`Measured page load delay: ${loadDelayRef.current}ms`);
-  }
+  }, [brandJson, scenes, loadDelay]);
 
   // Poll job API until status is Completed (or Failed).
   // Entirely skipped when inline brand data is provided via URL param (Playwright recording mode).
   useEffect(() => {
     if (inlineData) return; // inline data already loaded — skip polling entirely
-    if (!jobId) { setError("No job ID provided"); return; }
+    if (!jobId) {
+      const timer = setTimeout(() => setError("No job ID provided"), 0);
+      return () => clearTimeout(timer);
+    }
     let cancelled = false;
 
     const poll = async () => {
@@ -765,7 +776,7 @@ function AdPreviewContent() {
 
   return (
     <div style={{ width: "1280px", height: "720px", overflow: "hidden", position: "relative" }}>
-      <div id="load-delay" data-delay={loadDelayRef.current} style={{ display: "none" }} />
+      <div id="load-delay" data-delay={loadDelay ?? 0} style={{ display: "none" }} />
       {activeSceneIndex === 0 && (
         <div id="slide-1-rendered" style={{ display: "none" }} />
       )}

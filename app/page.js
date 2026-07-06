@@ -1694,7 +1694,7 @@ export default function Home() {
                                 </span>
                               </div>
                               <p style={{ margin: 0, fontSize: '0.85rem', color: 'rgba(255,255,255,0.9)', lineHeight: '1.45', fontStyle: 'italic', background: 'rgba(0,0,0,0.2)', padding: '0.6rem 0.8rem', borderRadius: '6px', borderLeft: `3px solid ${result.result?.brandJson?.colors?.primary || 'var(--primary)'}` }}>
-                                "{scene.voice}"
+                                &ldquo;{scene.voice}&rdquo;
                               </p>
                               {/* Scene Audio Player - Only render if there is active narration text and it is not a silent fallback */}
                               {scene.voice && scene.voice.trim() !== "" && scene.voiceUrl && !scene.voiceUrl.includes("silent=true") && (
