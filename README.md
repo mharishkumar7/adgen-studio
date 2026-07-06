@@ -47,9 +47,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ## Deployment
 
-This project is configured for deployment on [Railway](https://railway.app). See 
-ailway.json and 
-ixpacks.toml for the build configuration.
+This project is configured for deployment on [Railway](https://railway.app). See `railway.json` and `nixpacks.toml` for the build configuration.
 
 Required environment variables can be set in the Railway dashboard under **Project → Variables**.
 
