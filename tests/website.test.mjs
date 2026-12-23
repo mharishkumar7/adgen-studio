@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { websiteCampaign } from "../lib/website.mjs";
+import { parseReaderPage, websiteCampaign } from "../lib/website.mjs";
 import { totalDuration } from "../lib/campaign.mjs";
 
 test("website content becomes an editable campaign", () => {
@@ -22,4 +22,13 @@ test("missing page fields still produce a complete timeline", () => {
   assert.equal(campaign.scenes.length, 6);
   assert.equal(campaign.source.imageUrl, "");
   assert.ok(campaign.scenes.every(scene => scene.caption));
+});
+
+test("reader output supplies headings, text and images", () => {
+  const page = parseReaderPage("Title: Example Studio\n\nURL Source: https://example.com\n\nMarkdown Content:\n# Welcome\n\nA useful product.\n\n## Features\n\n![Product](https://example.com/product.jpg)");
+  assert.equal(page.title, "Example Studio");
+  assert.equal(page.heading, "Welcome");
+  assert.equal(page.subheading, "Features");
+  assert.equal(page.image.url, "https://example.com/product.jpg");
+  assert.throws(() => parseReaderPage("Request failed"));
 });

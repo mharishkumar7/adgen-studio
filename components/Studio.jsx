@@ -263,7 +263,7 @@ export default function Studio() {
               <Icon name="spark" /> {importing ? "Analyzing website…" : "Analyze & generate"}
             </button>
             {analysisError && <p className="analysis-error" role="alert">{analysisError}</p>}
-            <p className="source-note">Public pages are analyzed through Microlink. Some sites may limit access.</p>
+            <p className="source-note">Public pages are analyzed through Jina Reader, with Microlink as a fallback. Some sites may limit access.</p>
           </form>
           <details className="brief-details">
             <summary><Icon name="sliders" size={16} /> Optional brief settings</summary>
