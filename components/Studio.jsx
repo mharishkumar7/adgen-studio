@@ -1,9 +1,11 @@
 "use client";
 
 import { memo, useEffect, useRef, useState } from "react";
-import { DEMO, PALETTES, formatTime, makeScenes, normalizeWebsite, sceneAt, sceneStart, totalDuration } from "../lib/campaign.mjs";
+import { DEMO, PALETTES, formatTime, makeScenes, sceneAt, sceneStart, totalDuration } from "../lib/campaign.mjs";
 import { drawCampaign } from "../lib/draw.mjs";
 import { downloadFile, exportCampaign } from "../lib/export.mjs";
+import { analyzeWebsite } from "../lib/website.mjs";
+import { loadCampaignImage } from "../lib/images.mjs";
 
 const icons = {
   play: <path d="m8 5 11 7-11 7z" />,
@@ -29,12 +31,12 @@ function Mark() {
   return <span className="mark" aria-hidden="true"><svg viewBox="0 0 36 36" fill="none"><path d="M8 25 17 8h6L14 25H8Z" fill="white" /><path d="m19 25 5-9 5 9H19Z" fill="#d8c7ff" /></svg></span>;
 }
 
-const Thumbnail = memo(function Thumbnail({ campaign, index }) {
+const Thumbnail = memo(function Thumbnail({ campaign, index, image }) {
   const ref = useRef(null);
   useEffect(() => {
     const ctx = ref.current?.getContext("2d");
-    if (ctx) drawCampaign(ctx, campaign, sceneStart(campaign.scenes, index) + 1, 224, 126);
-  }, [campaign, index]);
+    if (ctx) drawCampaign(ctx, campaign, sceneStart(campaign.scenes, index) + 1, 224, 126, image);
+  }, [campaign, index, image]);
   return <canvas ref={ref} width="224" height="126" aria-hidden="true" />;
 });
 
@@ -65,9 +67,11 @@ export default function Studio() {
   const [selected, setSelected] = useState(0);
   const [ready, setReady] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [analysisError, setAnalysisError] = useState("");
   const [notice, setNotice] = useState("");
   const [modal, setModal] = useState("");
   const [exportProgress, setExportProgress] = useState(null);
+  const [image, setImage] = useState(null);
   const canvasRef = useRef(null);
   const timeRef = useRef(time);
   const abortRef = useRef(null);
@@ -97,9 +101,15 @@ export default function Studio() {
   }, [notice]);
 
   useEffect(() => {
+    let active = true;
+    loadCampaignImage(campaign).then(value => { if (active) setImage(value); });
+    return () => { active = false; };
+  }, [campaign]);
+
+  useEffect(() => {
     const ctx = canvasRef.current?.getContext("2d");
-    if (ctx) drawCampaign(ctx, campaign, time);
-  }, [campaign, time]);
+    if (ctx) drawCampaign(ctx, campaign, time, 1280, 720, image);
+  }, [campaign, time, image]);
 
   useEffect(() => {
     if (!playing) return;
@@ -138,23 +148,20 @@ export default function Studio() {
     timeRef.current = 1.5; setTime(1.5); setNotice("Campaign generated. Your storyboard is ready to edit.");
   }
 
-  async function importWebsite() {
+  async function importWebsite(value) {
+    if (importing) return;
     try {
-      const website = normalizeWebsite(brief.website);
-      if (!website) throw new Error("Enter a website address first.");
-      if (process.env.NEXT_PUBLIC_STATIC_STUDIO === "1") {
-        const host = new URL(website).hostname.replace(/^www\./, "").split(".")[0];
-        setBrief(previous => ({ ...previous, website, brand: host.charAt(0).toUpperCase() + host.slice(1), description: "" }));
-        setNotice("Website name added. Enter your product and key message.");
-        return;
-      }
       setImporting(true);
-      const response = await fetch("/api/brand", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ website }) });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message);
-      setBrief(previous => ({ ...previous, website: data.website, brand: data.brand, description: data.description || previous.description }));
-      setNotice("Website details imported. Review the brief before generating.");
-    } catch (error) { setNotice(error.message || "Website import failed."); }
+      setAnalysisError("");
+      setNotice("");
+      const next = await analyzeWebsite(value);
+      setCampaign(next); setBrief(next); setPlaying(false); setSelected(0);
+      timeRef.current = 1.5; setTime(1.5);
+      window.history.replaceState(null, "", window.location.pathname);
+      setNotice("Website analyzed. Your campaign is ready.");
+    } catch (error) {
+      setAnalysisError(error.name === "TimeoutError" ? "Website analysis timed out. Please try again." : error.message || "Website analysis failed.");
+    }
     finally { setImporting(false); }
   }
 
@@ -203,7 +210,7 @@ export default function Studio() {
       <div className="heading">
         <div><div className="eyebrow"><span className="eyebrow-line" /> CREATIVE WORKSPACE</div>
           <h1>Campaign studio</h1>
-          <p>Turn a brand brief into a motion-ready ad.</p></div>
+          <p>Turn a website into a motion-ready campaign.</p></div>
         <div className="heading-actions">
           <button className="button secondary" onClick={share}><Icon name="share" /> Share</button>
           <button className="button primary" onClick={startExport} disabled={exportProgress !== null}><Icon name="download" /> Export video</button>
@@ -223,12 +230,27 @@ export default function Studio() {
           </div>
         </section>
         <aside className="brief-card">
-          <div className="section-title"><span className="section-icon"><Icon name="sliders" /></span><h2>Campaign brief</h2></div>
-          <p className="card-description">Set the direction for your ad.</p>
-          <form onSubmit={generate}>
-            <label>Website <span className="optional">optional</span></label>
-            <div className="import-row"><input aria-label="Website" placeholder="example.com" value={brief.website} onChange={e => setBrief({ ...brief, website: e.target.value })} />
-              <button type="button" className="import-button" onClick={importWebsite} disabled={importing}>{importing ? "..." : process.env.NEXT_PUBLIC_STATIC_STUDIO === "1" ? "Use URL" : "Import"}</button></div>
+          <div className="section-title"><span className="section-icon"><Icon name="link" /></span><h2>Website to campaign</h2></div>
+          <p className="card-description">Paste a public website URL to generate your ad automatically.</p>
+          <form onSubmit={e => { e.preventDefault(); importWebsite(brief.website); }}>
+            <label htmlFor="website">Website URL</label>
+            <input id="website" placeholder="https://example.com" value={brief.website} disabled={importing} required
+              onChange={e => { setBrief({ ...brief, website: e.target.value }); setAnalysisError(""); }}
+              onPaste={e => {
+                const value = e.clipboardData.getData("text").trim();
+                if (/^(https?:\/\/|(?:www\.)?[\w-]+\.[a-z]{2,})/i.test(value)) {
+                  e.preventDefault(); setBrief(previous => ({ ...previous, website: value })); importWebsite(value);
+                }
+              }} />
+            <button className="button primary generate" type="submit" disabled={importing}>
+              <Icon name="spark" /> {importing ? "Analyzing website…" : "Analyze & generate"}
+            </button>
+            {analysisError && <p className="analysis-error" role="alert">{analysisError}</p>}
+            <p className="source-note">Public pages are analyzed through Microlink. Some sites may limit access.</p>
+          </form>
+          <details className="brief-details">
+            <summary><Icon name="sliders" size={16} /> Optional brief settings</summary>
+            <form onSubmit={generate}>
             <label htmlFor="brand">Brand name</label>
             <input id="brand" maxLength={40} value={brief.brand} onChange={e => setBrief({ ...brief, brand: e.target.value })} required />
             <label htmlFor="product">Product name</label>
@@ -241,8 +263,9 @@ export default function Studio() {
                 className={`palette ${brief.palette === key ? "chosen" : ""}`} onClick={() => setBrief({ ...brief, palette: key })}>
                 <span style={{ background: `linear-gradient(135deg,${palette.colors.join(",")})` }} />
               </button>)}</div>
-            <button className="button primary generate" type="submit"><Icon name="spark" /> Generate campaign</button>
-          </form>
+            <button className="button secondary generate" type="submit"><Icon name="spark" /> Generate from brief</button>
+            </form>
+          </details>
         </aside>
       </div>
       <section className="storyboard">
@@ -250,7 +273,7 @@ export default function Studio() {
           <span className="story-meta"><Icon name="clock" size={15} /> {campaign.scenes.length} scenes <span>·</span> {duration}s</span></div>
         <div className="scene-grid">{campaign.scenes.map((scene, index) =>
           <button key={index} className={`scene-tile ${selected === index ? "selected" : ""}`} onClick={() => selectScene(index)} aria-pressed={selected === index}>
-            <div className="scene-image"><Thumbnail campaign={campaign} index={index} /><span>{String(index + 1).padStart(2, "0")}</span></div>
+            <div className="scene-image"><Thumbnail campaign={campaign} index={index} image={image} /><span>{String(index + 1).padStart(2, "0")}</span></div>
             <div className="scene-name">{scene.title}<small>{scene.duration}s</small></div>
           </button>)}</div>
         <div className="scene-editor">
@@ -277,7 +300,8 @@ export default function Studio() {
           <div className="progress-label">{exportProgress}% complete</div>
           <button className="button secondary" onClick={() => abortRef.current?.abort()}>Cancel export</button></> :
         modal === "help" ? <><div className="dialog-icon"><Icon name="spark" size={24} /></div><h2>How Studio works</h2>
-          <p>Enter a brief or start with a website address, choose a palette, then generate your campaign. Select any scene to edit its caption and duration.</p>
+          <p>Paste a public website address to analyze its title, description and page headings and generate a campaign. You can also use the optional brief settings.</p>
+          <p>Select any scene to edit its caption and duration.</p>
           <p>Export records a 720p video with an original synthesized soundtrack in your browser. Share creates a link containing your editable campaign.</p>
           <button className="button primary" onClick={() => setModal("")}>Got it</button></> :
         modal === "reset" ? <><h2>Restore the sample?</h2><p>This replaces your current local campaign.</p><div className="dialog-actions">

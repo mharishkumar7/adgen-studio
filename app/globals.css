@@ -92,6 +92,15 @@ textarea { resize: vertical; min-height: 66px; }
 .palette span { display: block; width: 100%; height: 100%; border-radius: 50%; }
 .palette.chosen { border-color: var(--purple); }
 .generate { width: 100%; }
+.brief-card #website { margin-bottom: 12px; }
+.source-note, .analysis-error { font-size: 12px; line-height: 1.5; margin: 10px 0 0; }
+.source-note { color: var(--muted); }
+.analysis-error { color: #a72b3d; }
+.brief-details { border-top: 1px solid var(--line); margin-top: 17px; padding-top: 14px; }
+.brief-details summary { display: flex; align-items: center; gap: 8px; color: var(--purple-dark); cursor: pointer; font-size: 13px; font-weight: 650; list-style: none; }
+.brief-details summary::after { content: "+"; margin-left: auto; font-size: 18px; }
+.brief-details[open] summary::after { content: "−"; }
+.brief-details form { margin-top: 14px; }
 .storyboard { margin-top: 20px; padding: 19px; }
 .story-head { margin-bottom: 15px; }
 .scene-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
