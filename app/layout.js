@@ -2,7 +2,7 @@ import "./globals.css";
 
 export const metadata = {
   title: "AdGen Studio | Campaign workspace",
-  description: "Create, edit and export a motion ad from a brand brief in your browser.",
+  description: "Create and export personal spotlight and product motion videos with music.",
 };
 
 export default function RootLayout({ children }) {
