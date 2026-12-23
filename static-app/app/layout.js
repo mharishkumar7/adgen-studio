@@ -1,7 +1,7 @@
 import "../../app/globals.css";
 
 export const metadata = {
-  title: "AdGen Studio | Campaign workspace",
+  title: "AdGen Studio | Motion Video Creator",
   description: "Create and export personal spotlight and product motion videos with music.",
 };
 
