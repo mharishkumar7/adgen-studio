@@ -1,64 +1,63 @@
 # AdGen Studio
 
-A full-stack web application that transforms any brand website URL into a polished 30-second video advertisement — automatically.
+A browser-based campaign workspace for creating animated product ads. Start with the sample, write a brand brief, edit the scene timeline and export a 720p video with a synthesized soundtrack.
 
-## What It Does
+## Live demo
 
-Paste a product or brand URL, and AdGen Studio will:
+The GitHub Pages deployment is available at [AdGen Studio](https://mharishkumar7.github.io/adgen-studio/) once the Pages workflow has completed.
 
-1. Scrape and analyse the brand's design, colours, products and messaging
-2. Generate a structured multi-scene commercial script
-3. Record a cinematic animated slideshow with Ken Burns effects and glassmorphic overlays
-4. Stitch background music and voiceover narration into the final video
-5. Deliver a ready-to-download .webm video file
+## Features
 
-## Tech Stack
+- Animated canvas preview with playback and seeking
+- Brand brief, four color palettes and generated scene captions
+- Editable captions and scene durations
+- Video export using the browser’s recording capabilities
+- Local autosave and shareable links containing the campaign
+- Website-based brief initialization on GitHub Pages
+- Website metadata import when running the Next.js server
 
-- **Framework**: Next.js 15 (App Router)
-- **Video Recording**: Playwright headless browser
-- **Video Processing**: FFmpeg (via ffmpeg-static)
-- **AI Script Generation**: Google Gemini 1.5 Flash (optional — falls back to built-in generator)
-- **Voice Narration**: ElevenLabs TTS API (optional — falls back to silent)
-- **Database**: Supabase (optional — falls back to local JSON)
+Video export records in real time. Chrome and Edge are recommended. The browser must support canvas recording and MediaRecorder. A shared link contains the campaign brief and scene text, so only share it with intended recipients.
 
-## Getting Started
+## Run locally
 
-### 1. Install dependencies
+Use Node.js 20.9 or newer and pnpm.
 
 ```bash
-npm install
-npx playwright install chromium
+pnpm install
+pnpm dev
 ```
 
-### 2. Set up environment variables
+Open [http://localhost:3000](http://localhost:3000).
+
+## Verify and build
 
 ```bash
-cp .env.example .env.local
-# Fill in optional API keys in .env.local
+pnpm test
+pnpm lint
+pnpm build
+pnpm start
 ```
 
-### 3. Run the development server
+The server build includes the website metadata import endpoint. No API keys are required.
+
+## Publish on GitHub Pages
 
 ```bash
-npm run dev
+pnpm build:static
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+The static output is in `static-app/out`. The included GitHub Actions workflow builds and publishes it on pushes to the default branches. In repository settings, select **Pages → Build and deployment → GitHub Actions** to enable publishing. The Pages version initializes a brand name from the website address and lets you fill in the remaining brief fields.
 
-## Deployment
+For a full server deployment, deploy the root Next.js application to a Node-compatible host. The original implementation is retained under `legacy/` for reference and is outside the active build.
 
-This project is configured for deployment on [Railway](https://railway.app). See `railway.json` and `nixpacks.toml` for the build configuration.
+## Project structure
 
-Required environment variables can be set in the Railway dashboard under **Project → Variables**.
-
-## Environment Variables
-
-| Variable | Required | Purpose |
-|---|---|---|
-| GEMINI_API_KEY | Optional | AI-powered ad script generation |
-| ELEVENLABS_API_KEY | Optional | Voiceover narration synthesis |
-| ELEVENLABS_VOICE_ID | Optional | Voice character for narration |
-| NEXT_PUBLIC_SUPABASE_URL | Optional | Cloud database for job persistence |
-| NEXT_PUBLIC_SUPABASE_ANON_KEY | Optional | Supabase authentication key |
-
-All variables are optional. Without them the app runs fully on its built-in fallback pipeline.
+| Path | Purpose |
+| --- | --- |
+| `components/Studio.jsx` | Campaign workspace and editing controls |
+| `lib/campaign.mjs` | Brief generation and timeline utilities |
+| `lib/draw.mjs` | Canvas scene composition |
+| `lib/export.mjs` | Browser video recording and soundtrack |
+| `app/api/brand` | Server-side website metadata import |
+| `static-app` | GitHub Pages build entry |
+| `tests` | Timeline and brief tests |
