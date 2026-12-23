@@ -5,7 +5,8 @@ import { DEMO, PALETTES, formatTime, makeScenes, sceneAt, sceneStart, totalDurat
 import { drawCampaign } from "../lib/draw.mjs";
 import { downloadFile, exportCampaign } from "../lib/export.mjs";
 import { analyzeWebsite } from "../lib/website.mjs";
-import { loadCampaignImage } from "../lib/images.mjs";
+import { loadCampaignImages } from "../lib/images.mjs";
+import { writeScript } from "../lib/creative.mjs";
 
 const icons = {
   play: <path d="m8 5 11 7-11 7z" />,
@@ -72,6 +73,8 @@ export default function Studio() {
   const [modal, setModal] = useState("");
   const [exportProgress, setExportProgress] = useState(null);
   const [image, setImage] = useState(null);
+  const [geminiKey, setGeminiKey] = useState("");
+  const [narrationEnabled, setNarrationEnabled] = useState(true);
   const canvasRef = useRef(null);
   const timeRef = useRef(time);
   const abortRef = useRef(null);
@@ -102,7 +105,7 @@ export default function Studio() {
 
   useEffect(() => {
     let active = true;
-    loadCampaignImage(campaign).then(value => { if (active) setImage(value); });
+    loadCampaignImages(campaign).then(value => { if (active) setImage(value); });
     return () => { active = false; };
   }, [campaign]);
 
@@ -130,6 +133,19 @@ export default function Studio() {
     return () => cancelAnimationFrame(frame);
   }, [playing, duration, campaign.scenes]);
 
+  useEffect(() => {
+    if (!playing || !narrationEnabled || !("speechSynthesis" in window)) return;
+    const speech = window.speechSynthesis;
+    speech.cancel();
+    const scene = campaign.scenes[selected];
+    if (scene) {
+      const utterance = new SpeechSynthesisUtterance(scene.narration || scene.caption);
+      utterance.rate = 1;
+      speech.speak(utterance);
+    }
+    return () => speech.cancel();
+  }, [playing, selected, campaign.scenes, narrationEnabled]);
+
   function seek(t) {
     const next = Math.max(0, Math.min(duration - .01, t));
     timeRef.current = next; setTime(next); setSelected(sceneAt(campaign.scenes, next).index);
@@ -154,7 +170,8 @@ export default function Studio() {
       setImporting(true);
       setAnalysisError("");
       setNotice("");
-      const next = await analyzeWebsite(value);
+      const analyzed = await analyzeWebsite(value);
+      const next = await writeScript(analyzed, geminiKey.trim());
       setCampaign(next); setBrief(next); setPlaying(false); setSelected(0);
       timeRef.current = 1.5; setTime(1.5);
       window.history.replaceState(null, "", window.location.pathname);
@@ -176,7 +193,7 @@ export default function Studio() {
     const controller = new AbortController();
     abortRef.current = controller;
     try {
-      const { blob, extension } = await exportCampaign(campaign, setExportProgress, controller.signal);
+      const { blob, extension } = await exportCampaign(campaign, setExportProgress, controller.signal, geminiKey.trim());
       downloadFile(blob, `${campaign.brand.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "campaign"}-ad.${extension}`);
       setNotice("Your video has been downloaded.");
     } catch (error) { setNotice(error.message); }
@@ -266,6 +283,14 @@ export default function Studio() {
             <button className="button secondary generate" type="submit"><Icon name="spark" /> Generate from brief</button>
             </form>
           </details>
+          <details className="brief-details">
+            <summary><Icon name="spark" size={16} /> AI & narration</summary>
+            <p className="source-note">Add a Gemini API key to write a custom script and include spoken narration in exports. The key stays in this tab and is sent to Google for generation.</p>
+            <label htmlFor="gemini-key">Gemini API key (optional)</label>
+            <input id="gemini-key" type="password" autoComplete="off" value={geminiKey} onChange={e => setGeminiKey(e.target.value)} />
+            <label className="voice-toggle"><input type="checkbox" checked={narrationEnabled} onChange={e => setNarrationEnabled(e.target.checked)} /> Preview spoken narration</label>
+            <p className="source-note">Without a key, preview uses your device’s voice. Exports include music only.</p>
+          </details>
         </aside>
       </div>
       <section className="storyboard">
@@ -286,6 +311,9 @@ export default function Studio() {
               {[2,3,4,5,6,7,8,9,10].map(n => <option key={n} value={n}>{n}s</option>)}
             </select></div>
         </div>
+        <div className="narration-editor"><label htmlFor="narration">Spoken narration</label>
+          <textarea id="narration" maxLength={220} rows="2" value={campaign.scenes[selected]?.narration || campaign.scenes[selected]?.caption || ""}
+            onChange={e => updateScene("narration", e.target.value)} /></div>
       </section>
       <footer className="footer"><span>AdGen Studio <span>·</span> Browser-based creative tools</span>
         <button onClick={() => setModal("reset")}><Icon name="reset" size={15} /> Restore sample</button></footer>

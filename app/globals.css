@@ -101,6 +101,10 @@ textarea { resize: vertical; min-height: 66px; }
 .brief-details summary::after { content: "+"; margin-left: auto; font-size: 18px; }
 .brief-details[open] summary::after { content: "−"; }
 .brief-details form { margin-top: 14px; }
+.brief-details > label { display: block; margin-top: 10px; }
+.brief-details .voice-toggle { display: flex; align-items: center; gap: 7px; }
+.voice-toggle input { width: auto; }
+.narration-editor { display: flex; flex-direction: column; margin-top: 12px; }
 .storyboard { margin-top: 20px; padding: 19px; }
 .story-head { margin-bottom: 15px; }
 .scene-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
